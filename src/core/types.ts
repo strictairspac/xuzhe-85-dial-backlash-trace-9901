@@ -14,6 +14,37 @@ export type Result = { headline: string; summary: string; metrics: Metric[]; fin
 export type Parameters = Record<string, InputValue>
 
 export type Role = 'operator' | 'reviewer' | 'reader'
-export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
-export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+export type Snapshot = {
+  id: string
+  /** 同一依据重复演算时保持不变的提交标识。 */
+  key: string
+  at: string
+  scenario: string
+  parameters: Parameters
+  inputs: string[]
+  result: Result
+  /** 演算所依据的整批读数版本与范围。 */
+  revision: string
+  revisionLabel: string
+  recordCount: number
+  inputIds: string[]
+  basis: string
+}
+export type Handoff = {
+  key: string
+  runId: string
+  at: string
+  note: string
+  revision: string
+  revisionLabel: string
+  recordCount: number
+  basis: string
+}
+export type State = {
+  items: Item[]
+  runs: Snapshot[]
+  handoffs: Handoff[]
+  role: Role
+  /** 跨窗口提交计数，用于判定本窗口读到的数据是否仍是最新。 */
+  stamp: { n: number; by: string }
+}

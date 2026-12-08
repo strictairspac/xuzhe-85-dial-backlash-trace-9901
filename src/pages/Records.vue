@@ -33,6 +33,5 @@ const visible = computed(() => matchingRecords(app.state.items, query.value, gro
       </div>
       <RecordTable :items="visible" :fields="fields" :editable="editable" @edit="edited = $event" />
     </section>
-    <RecordEditor v-if="edited && editable" :source="edited" :on-save="workspace.save" :on-remove="workspace.remove" @close="edited = undefined" />
-  </main>
+    <RecordEditor v-if="edited && editable" :source="edited" :on-save="workspace.save" :on-remove="workspace.remove" @close="edited = undefined" />  </main>
 </template>

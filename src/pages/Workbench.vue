@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { meta } from '../core/workspace'
+import { readingVersion, versionText } from '../core/version'
 import { controls, scenarios } from '../domain/controls'
 import { useWorkspace, workspace } from '../store'
 import FieldInput from '../components/FieldInput.vue'
@@ -14,6 +15,8 @@ const values = ref({ ...scenarios[0].values })
 const excluded = ref<string[]>([])
 const error = ref('')
 const run = computed(() => app.state.runs[0])
+const version = computed(() => readingVersion(app.state.items))
+const included = computed(() => app.state.items.filter(item => !excluded.value.includes(item.id)))
 function choose(index: number) {
   scenarioIndex.value = index
   values.value = { ...scenarios[index].values }
@@ -22,11 +25,13 @@ function choose(index: number) {
 function toggle(id: string) {
   excluded.value = excluded.value.includes(id) ? excluded.value.filter(value => value !== id) : [...excluded.value, id]
 }
-function submit() {
-  const selected = app.state.items.filter(item => !excluded.value.includes(item.id)).map(item => item.id)
-  error.value = workspace.run(values.value, scenarios[scenarioIndex.value].name, selected)
+function reload() {
+  workspace.refresh()
+  error.value = ''
 }
-</script>
+async function submit() {
+  error.value = await workspace.run(values.value, scenarios[scenarioIndex.value].name, excluded.value)
+}</script>
 
 <template>
   <main>
@@ -41,12 +46,23 @@ function submit() {
         <fieldset class="checklist"><legend>输入记录</legend>
           <label v-for="item in app.state.items" :key="item.id"><input type="checkbox" :checked="!excluded.includes(item.id)" @change="toggle(item.id)" />{{ item.name }}</label>
         </fieldset>
+        <p class="basis-line" data-testid="reading-version">当前{{ versionText(version) }} · 纳入 {{ included.length }} 条。新补录的读数自动纳入，取消勾选可排除。</p>
         <div class="actions"><AppButton primary type="submit" :disabled="app.state.role === 'reader'">{{ meta.action }}</AppButton>
+          <AppButton type="button" @click="reload">刷新读数</AppButton>
           <RouterLink v-if="run" class="app-link" to="/handoff">转到{{ meta.modules[3] }}</RouterLink>
         </div>
         <p v-if="error" class="feedback" role="alert">{{ error }}</p>
       </form>
-      <ResultPanel v-if="run" :result="run.result" />
+      <div v-if="run" class="result-stack">
+        <section class="panel basis-panel" data-testid="run-basis">
+          <div class="actions"><h2>本次演算依据</h2>
+            <StatusPill :tone="run.revision === version.hash ? 'good' : 'warn'">{{ run.revision === version.hash ? '与当前读数一致' : '读数已更新' }}</StatusPill>
+          </div>
+          <p>{{ run.basis }}</p>
+          <p v-if="run.revision !== version.hash" class="feedback" role="alert">当前{{ versionText(version) }}。此结果按旧版读数计算，不能签发；请刷新后重新演算。</p>
+        </section>
+        <ResultPanel :result="run.result" />
+      </div>
       <section v-else class="panel"><h2>等待演算</h2><p>{{ meta.method }}</p></section>
     </div>
   </main>
